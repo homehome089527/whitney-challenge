@@ -80,6 +80,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      padding: 12px;
     }
     #action-btn:active, #action-btn.pressed {
       transform: scale(0.92);
@@ -96,9 +97,10 @@
       font-weight: normal;
       margin-top: 6px;
       opacity: 0.9;
+      line-height: 1.3;
     }
     #result-box {
-      min-height: 72px;
+      min-height: 76px;
       padding: 12px 20px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.1);
@@ -154,7 +156,7 @@
 
     <div id="result-box">
       <div class="rank" id="rank-text">準備好你的肺活量了嗎？</div>
-      <div class="diff" id="diff-text">點擊上方按鈕開始挑戰</div>
+      <div class="diff" id="diff-text">點擊上方按鈕或按空白鍵開始挑戰</div>
     </div>
   </div>
 
@@ -162,6 +164,9 @@
     let player;
     let isPlaying = false;
     let hasAttempted = false;
+    let lastResetTapTime = 0;
+    let attemptTimestamp = 0;
+
     // 惠妮休士頓在 [00:03:10] 左右進歌（約 190.8 秒，可依體感微調）
     const TARGET_TIME = 190.8; 
 
@@ -180,7 +185,7 @@
       player = new YT.Player('player', {
         videoId: '3JWTaaS7LdU',
         playerVars: {
-          playsinline: 1, // 讓 iOS 手機直接在網頁內播放而不強制全螢幕
+          playsinline: 1,
           rel: 0,
           controls: 1
         },
@@ -188,7 +193,7 @@
           onReady: () => {
             actionBtn.disabled = false;
             btnLabel.textContent = 'START';
-            btnSub.textContent = '點擊開始挑戰';
+            btnSub.textContent = '點擊或按空白鍵開始';
           },
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.PLAYING) {
@@ -202,6 +207,7 @@
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
       hasAttempted = false;
+      lastResetTapTime = 0;
       player.seekTo(startSeconds, true);
       player.playVideo();
       actionBtn.disabled = false;
@@ -214,14 +220,35 @@
     function triggerHit() {
       if (actionBtn.disabled) return;
 
-      // 如果還沒開始播放，按大按鈕直接啟動快速挑戰
+      // 1. 還沒開始播放時，按一下直接啟動快速挑戰
       if (!isPlaying) {
         startGame(176);
         return;
       }
 
-      if (hasAttempted) return;
+      const now = Date.now();
+
+      // 2. 已經完成本局判定：偵測「連按兩次」重置遊戲
+      if (hasAttempted) {
+        // 避免剛判定完 0.25 秒內因手指連點誤觸重置
+        if (now - attemptTimestamp < 250) return;
+
+        if (now - lastResetTapTime < 500) {
+          // 500ms 內連按兩次 -> 立即重置並從 02:56 開始
+          startGame(176);
+        } else {
+          // 第一次按下重置提示
+          lastResetTapTime = now;
+          btnLabel.textContent = '再按一次！';
+          btnSub.textContent = '快速連按兩下立即重來';
+        }
+        return;
+      }
+
+      // 3. 進行本局時機判定
       hasAttempted = true;
+      attemptTimestamp = now;
+      lastResetTapTime = 0;
 
       const currentTime = player.getCurrentTime();
       const diff = currentTime - TARGET_TIME;
@@ -243,8 +270,8 @@
       const sign = diff > 0 ? '+' : '';
       rankText.textContent = rank;
       diffText.textContent = `你的時機：${currentTime.toFixed(2)}s ｜ 誤差：${sign}${diff.toFixed(2)} 秒`;
-      btnLabel.textContent = '再玩一次';
-      btnSub.textContent = '點擊上方「快速挑戰」重試';
+      btnLabel.textContent = '已判定';
+      btnSub.textContent = '連按兩次空白鍵 / 按鈕重置';
     }
 
     // 支援手機零延遲觸控與電腦滑鼠點擊
@@ -262,10 +289,11 @@
       triggerHit();
     });
 
-    // 支援電腦空白鍵
+    // 支援電腦空白鍵（防止長按連發 e.repeat）
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space') {
         e.preventDefault();
+        if (e.repeat) return;
         actionBtn.classList.add('pressed');
         triggerHit();
       }
