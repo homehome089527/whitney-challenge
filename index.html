@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>惠妮休士頓挑戰 | Whitney Houston Challenge</title>
+  <style>
+    :root {
+      --primary: #ff2a85;
+      --gold: #ffd700;
+      --bg: #0f0c29;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #302b63 0%, #0f0c29 100%);
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+      text-align: center;
+    }
+    h1 {
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      margin: 0 0 8px;
+      text-shadow: 0 0 15px rgba(255, 42, 133, 0.8);
+    }
+    p.desc {
+      font-size: clamp(0.9rem, 3vw, 1.1rem);
+      color: #ccc;
+      margin: 0 0 16px;
+      max-width: 500px;
+    }
+    /* RWD 響應式影片容器 */
+    .video-wrapper {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      background: #000;
+    }
+    #player {
+      width: 100%;
+      height: 100%;
+    }
+    /* 遊戲互動區 */
+    .controls {
+      margin-top: 24px;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    #action-btn {
+      width: min(220px, 60vw);
+      height: min(220px, 60vw);
+      border-radius: 50%;
+      border: 4px solid var(--gold);
+      background: linear-gradient(145deg, #ff2a85, #b80050);
+      color: white;
+      font-size: clamp(1.3rem, 5vw, 1.8rem);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(255, 42, 133, 0.6);
+      transition: transform 0.08s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #action-btn:active, #action-btn.pressed {
+      transform: scale(0.92);
+      box-shadow: 0 0 50px var(--gold);
+    }
+    #action-btn:disabled {
+      background: #444;
+      border-color: #666;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .sub-text {
+      font-size: 0.85rem;
+      font-weight: normal;
+      margin-top: 6px;
+      opacity: 0.9;
+    }
+    #result-box {
+      min-height: 72px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      width: 100%;
+    }
+    .rank {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--gold);
+    }
+    .diff {
+      font-size: 0.95rem;
+      color: #eee;
+      margin-top: 4px;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 10px;
+    }
+    .secondary-btn {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.4);
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .secondary-btn:hover {
+      background: rgba(255,255,255,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎤 惠妮休士頓挑戰</h1>
+  <p class="desc">聽著間奏倒數，在惠妮唱出「AND I...」高音爆發的瞬間按下按鈕（或按空白鍵）！</p>
+
+  <div class="video-wrapper">
+    <div id="player"></div>
+  </div>
+
+  <div class="controls">
+    <div class="mode-switch">
+      <button class="secondary-btn" onclick="startGame(176)">⚡ 快速挑戰 (從 02:56 開始)</button>
+      <button class="secondary-btn" onclick="startGame(0)">🎵 完整聆聽 (從頭開始)</button>
+    </div>
+
+    <button id="action-btn" disabled>
+      <span id="btn-label">載入中...</span>
+      <span class="sub-text" id="btn-sub">請稍候</span>
+    </button>
+
+    <div id="result-box">
+      <div class="rank" id="rank-text">準備好你的肺活量了嗎？</div>
+      <div class="diff" id="diff-text">點擊上方按鈕開始挑戰</div>
+    </div>
+  </div>
+
+  <script>
+    let player;
+    let isPlaying = false;
+    let hasAttempted = false;
+    // 惠妮休士頓在 [00:03:10] 左右進歌（約 190.8 秒，可依體感微調）
+    const TARGET_TIME = 190.8; 
+
+    const actionBtn = document.getElementById('action-btn');
+    const btnLabel = document.getElementById('btn-label');
+    const btnSub = document.getElementById('btn-sub');
+    const rankText = document.getElementById('rank-text');
+    const diffText = document.getElementById('diff-text');
+
+    // 載入 YouTube IFrame API
+    const tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        videoId: '3JWTaaS7LdU',
+        playerVars: {
+          playsinline: 1, // 讓 iOS 手機直接在網頁內播放而不強制全螢幕
+          rel: 0,
+          controls: 1
+        },
+        events: {
+          onReady: () => {
+            actionBtn.disabled = false;
+            btnLabel.textContent = 'START';
+            btnSub.textContent = '點擊開始挑戰';
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              isPlaying = true;
+            }
+          }
+        }
+      });
+    }
+
+    function startGame(startSeconds) {
+      if (!player || !player.seekTo) return;
+      hasAttempted = false;
+      player.seekTo(startSeconds, true);
+      player.playVideo();
+      actionBtn.disabled = false;
+      btnLabel.textContent = 'AND I...!';
+      btnSub.textContent = '抓準時機按下 / 空白鍵';
+      rankText.textContent = '屏息以待...';
+      diffText.textContent = '準備迎接傳奇高音！';
+    }
+
+    function triggerHit() {
+      if (actionBtn.disabled) return;
+
+      // 如果還沒開始播放，按大按鈕直接啟動快速挑戰
+      if (!isPlaying) {
+        startGame(176);
+        return;
+      }
+
+      if (hasAttempted) return;
+      hasAttempted = true;
+
+      const currentTime = player.getCurrentTime();
+      const diff = currentTime - TARGET_TIME;
+      const absDiff = Math.abs(diff);
+
+      let rank = '';
+      if (absDiff <= 0.08) {
+        rank = '👑 DIVA！歌后降臨 (完美同步)';
+      } else if (absDiff <= 0.2) {
+        rank = '🔥 GREAT！靈魂歌手 (超接近)';
+      } else if (absDiff <= 0.45) {
+        rank = '✨ GOOD！還不錯喔';
+      } else if (diff < 0) {
+        rank = '😅 太早搶拍啦！';
+      } else {
+        rank = '🐢 慢半拍囉！';
+      }
+
+      const sign = diff > 0 ? '+' : '';
+      rankText.textContent = rank;
+      diffText.textContent = `你的時機：${currentTime.toFixed(2)}s ｜ 誤差：${sign}${diff.toFixed(2)} 秒`;
+      btnLabel.textContent = '再玩一次';
+      btnSub.textContent = '點擊上方「快速挑戰」重試';
+    }
+
+    // 支援手機零延遲觸控與電腦滑鼠點擊
+    actionBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      actionBtn.classList.add('pressed');
+      triggerHit();
+    }, { passive: false });
+
+    actionBtn.addEventListener('touchend', () => {
+      actionBtn.classList.remove('pressed');
+    });
+
+    actionBtn.addEventListener('mousedown', () => {
+      triggerHit();
+    });
+
+    // 支援電腦空白鍵
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        actionBtn.classList.add('pressed');
+        triggerHit();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        actionBtn.classList.remove('pressed');
+      }
+    });
+  </script>
+</body>
+</html>
