@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>惠妮休士頓挑戰 | Whitney Houston Challenge</title>
+  <title>惠妮休士頓鼓點挑戰 | Whitney Drum Fill Challenge</title>
   <style>
     :root {
       --primary: #ff2a85;
@@ -24,20 +24,75 @@
       background: radial-gradient(circle at center, #302b63 0%, #0f0c29 100%);
       color: #fff;
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px 16px 40px;
+      padding: 20px 20px 36px;
       text-align: center;
     }
+    header {
+      width: 100%;
+      max-width: 1040px;
+      margin-bottom: 16px;
+    }
     h1 {
-      font-size: clamp(1.5rem, 5vw, 2.3rem);
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
       margin: 0 0 6px;
       text-shadow: 0 0 15px rgba(255, 42, 133, 0.8);
     }
     p.desc {
-      font-size: clamp(0.88rem, 3vw, 1rem);
+      font-size: clamp(0.88rem, 2.5vw, 1rem);
       color: #ccc;
-      margin: 0 0 14px;
-      max-width: 520px;
+      margin: 0 auto;
+      max-width: 640px;
     }
+
+    /* RWD 主容器：手機單欄，電腦左右雙欄 */
+    .main-layout {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+    .game-column {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .leaderboard-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(15, 12, 41, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 電腦寬螢幕斷點：排行榜移至右手邊 */
+    @media (min-width: 900px) {
+      .main-layout {
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        gap: 28px;
+      }
+      .game-column {
+        flex: 1.15;
+        max-width: 580px;
+      }
+      .leaderboard-card {
+        flex: 0.85;
+        max-width: 420px;
+      }
+      .lb-list {
+        max-height: 540px !important;
+      }
+    }
+
     .player-badge {
       display: inline-flex;
       align-items: center;
@@ -67,7 +122,6 @@
     }
     .video-wrapper {
       width: 100%;
-      max-width: 560px;
       aspect-ratio: 16 / 9;
       border-radius: 16px;
       overflow: hidden;
@@ -80,22 +134,21 @@
       height: 100%;
     }
     .controls {
-      margin-top: 18px;
+      margin-top: 16px;
       width: 100%;
-      max-width: 560px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 14px;
     }
     #action-btn {
-      width: min(195px, 54vw);
-      height: min(195px, 54vw);
+      width: min(190px, 52vw);
+      height: min(190px, 52vw);
       border-radius: 50%;
       border: 4px solid var(--gold);
       background: linear-gradient(145deg, #ff2a85, #b80050);
       color: white;
-      font-size: clamp(1.25rem, 5vw, 1.7rem);
+      font-size: clamp(1.25rem, 4vw, 1.65rem);
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 0 30px rgba(255, 42, 133, 0.6);
@@ -178,17 +231,8 @@
     .cal-btn:hover {
       background: rgba(255, 215, 0, 0.2);
     }
-    /* 排行榜區塊 */
-    .leaderboard-card {
-      margin-top: 22px;
-      width: 100%;
-      max-width: 560px;
-      background: rgba(15, 12, 41, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 16px;
-      padding: 16px;
-      text-align: left;
-    }
+
+    /* 排行榜內部樣式 */
     .lb-header {
       display: flex;
       flex-wrap: wrap;
@@ -206,6 +250,7 @@
     }
     .lb-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
     .sort-btn {
@@ -214,7 +259,7 @@
       border: 1px solid rgba(255, 255, 255, 0.3);
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
     }
     .sort-btn.active {
@@ -228,7 +273,7 @@
       border: 1px solid rgba(255, 100, 100, 0.4);
       background: transparent;
       color: #ff8a8a;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
     }
     .clear-btn:hover {
@@ -243,6 +288,7 @@
       gap: 8px;
       max-height: 280px;
       overflow-y: auto;
+      flex: 1;
     }
     .lb-item {
       display: flex;
@@ -291,62 +337,69 @@
     .empty-msg {
       text-align: center;
       color: #888;
-      padding: 20px 0;
+      padding: 28px 0;
       font-size: 0.9rem;
     }
   </style>
 </head>
 <body>
 
-  <h1>🎤 惠妮休士頓挑戰</h1>
-  <p class="desc">聽著間奏倒數，在惠妮唱出「AND I...」高音爆發的瞬間按下按鈕（或空白鍵）！</p>
+  <header>
+    <h1>🥁 惠妮休士頓鼓點挑戰</h1>
+    <p class="desc">在清唱「I wish you love」後的無聲留白中，精準抓到 Tom 鼓過門重擊的那一瞬間！</p>
+  </header>
 
-  <div class="player-badge">
-    <span>目前挑戰者：</span>
-    <span class="emoji" id="current-emoji">🦁</span>
-    <span id="current-name">獅子選手</span>
-    <button class="reroll-btn" onclick="assignNextAnimal()" title="換一隻動物">🔄 換動物</button>
-  </div>
-
-  <div class="video-wrapper">
-    <div id="player"></div>
-  </div>
-
-  <div class="controls">
-    <div class="mode-switch">
-      <button class="secondary-btn" onclick="startGame(176)">⚡ 快速挑戰 (從 02:56 開始)</button>
-      <button class="secondary-btn" onclick="startGame(0)">🎵 完整聆聽 (從頭開始)</button>
-    </div>
-
-    <button id="action-btn" disabled>
-      <span id="btn-label">載入中...</span>
-      <span class="sub-text" id="btn-sub">請稍候</span>
-    </button>
-
-    <div id="result-box">
-      <div class="rank" id="rank-text">準備好你的肺活量了嗎？</div>
-      <div class="diff" id="diff-text">點擊上方按鈕或按空白鍵開始挑戰</div>
-    </div>
-
-    <div class="calibrate-bar">
-      <span>🎯 目標時間點：<strong id="target-display" style="color:#ffd700;">191.35</strong> 秒</span>
-      <button class="cal-btn" onclick="adjustTarget(-0.05)">-0.05s</button>
-      <button class="cal-btn" onclick="adjustTarget(0.05)">+0.05s</button>
-    </div>
-  </div>
-
-  <!-- 排行榜與秒數排序區 -->
-  <div class="leaderboard-card">
-    <div class="lb-header">
-      <div class="lb-title">🏅 挑戰者秒數排行榜</div>
-      <div class="lb-actions">
-        <button class="sort-btn active" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 依誤差排序</button>
-        <button class="sort-btn" id="sort-time-btn" onclick="setSortMode('time')">⏱️ 依按下秒數排序</button>
-        <button class="clear-btn" onclick="clearRecords()">🗑️ 清空</button>
+  <main class="main-layout">
+    <!-- 左側（手機版上方）：遊戲主舞台 -->
+    <section class="game-column">
+      <div class="player-badge">
+        <span>目前挑戰者：</span>
+        <span class="emoji" id="current-emoji">🦁</span>
+        <span id="current-name">獅子選手</span>
+        <button class="reroll-btn" onclick="assignNextAnimal()" title="換一隻動物">🔄 換動物</button>
       </div>
-    </div>
-    <ul class="lb-list" id="lb-list"></ul>
-  </div>
+
+      <div class="video-wrapper">
+        <div id="player"></div>
+      </div>
+
+      <div class="controls">
+        <div class="mode-switch">
+          <button class="secondary-btn" onclick="startGame(175)">⚡ 快速挑戰 (從 02:55 開始)</button>
+          <button class="secondary-btn" onclick="startGame(0)">🎵 完整聆聽 (從頭開始)</button>
+        </div>
+
+        <button id="action-btn" disabled>
+          <span id="btn-label">載入中...</span>
+          <span class="sub-text" id="btn-sub">請稍候</span>
+        </button>
+
+        <div id="result-box">
+          <div class="rank" id="rank-text">準備好你的節奏感了嗎？</div>
+          <div class="diff" id="diff-text">點擊上方按鈕或按空白鍵開始挑戰</div>
+        </div>
+
+        <div class="calibrate-bar">
+          <span>🎯 Tom 鼓聲目標點：<strong id="target-display" style="color:#ffd700;">189.65</strong> 秒</span>
+          <button class="cal-btn" onclick="adjustTarget(-0.05)">-0.05s</button>
+          <button class="cal-btn" onclick="adjustTarget(0.05)">+0.05s</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側（手機版下方）：即時排行榜 -->
+    <aside class="leaderboard-card">
+      <div class="lb-header">
+        <div class="lb-title">🏅 挑戰者秒數排行榜</div>
+        <div class="lb-actions">
+          <button class="sort-btn active" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 依誤差排序</button>
+          <button class="sort-btn" id="sort-time-btn" onclick="setSortMode('time')">⏱️ 依秒數排序</button>
+          <button class="clear-btn" onclick="clearRecords()">🗑️ 清空</button>
+        </div>
+      </div>
+      <ul class="lb-list" id="lb-list"></ul>
+    </aside>
+  </main>
 
   <script>
     let player;
@@ -359,10 +412,10 @@
     let anchorVideoTime = 0;
     let anchorPerfTime = 0;
 
-    // 目標秒數與排行榜資料
-    let targetTime = parseFloat(localStorage.getItem('whitney_target_time')) || 191.35;
-    let records = JSON.parse(localStorage.getItem('whitney_records') || '[]');
-    let sortMode = 'diff'; // 'diff' = 依誤差絕對值由小到大, 'time' = 依按下秒數由早到晚
+    // 預設調整為 Tom 鼓過門重擊點 189.65 秒
+    let targetTime = parseFloat(localStorage.getItem('whitney_drum_target_time')) || 189.65;
+    let records = JSON.parse(localStorage.getItem('whitney_drum_records') || '[]');
+    let sortMode = 'diff';
 
     // 動物代稱庫
     const ANIMALS = [
@@ -403,7 +456,7 @@
     function adjustTarget(delta) {
       targetTime = Math.round((targetTime + delta) * 100) / 100;
       targetDisplay.textContent = targetTime.toFixed(2);
-      localStorage.setItem('whitney_target_time', targetTime);
+      localStorage.setItem('whitney_drum_target_time', targetTime);
       renderLeaderboard();
     }
 
@@ -416,7 +469,7 @@
 
     function clearRecords() {
       records = [];
-      localStorage.removeItem('whitney_records');
+      localStorage.removeItem('whitney_drum_records');
       renderLeaderboard();
     }
 
@@ -436,7 +489,6 @@
 
       lbListEl.innerHTML = sorted.map((rec, index) => {
         const diff = rec.hitTime - targetTime;
-        const absDiff = Math.abs(diff);
         const sign = diff > 0 ? '+' : '';
         const isTop = index === 0;
         const rankDisplay = index === 0 ? '👑' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
@@ -464,11 +516,9 @@
       }).join('');
     }
 
-    // 初始化首位動物與排行榜
     assignNextAnimal();
     renderLeaderboard();
 
-    // 載入 YouTube IFrame API
     const tag = document.createElement('script');
     tag.src = "https://www.youtube.com/iframe_api";
     document.head.appendChild(tag);
@@ -520,7 +570,6 @@
 
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
-      // 若上一局已經完成判定，重開新局時自動切換下一位動物參賽者
       if (hasAttempted) {
         assignNextAnimal();
       }
@@ -530,28 +579,27 @@
       player.playVideo();
       setTimeout(syncClockAnchor, 300);
       actionBtn.disabled = false;
-      btnLabel.textContent = 'AND I...!';
-      btnSub.textContent = '抓準時機按下 / 空白鍵';
-      rankText.textContent = `${currentAnimal.emoji} ${currentAnimal.name}選手屏息以待...`;
-      diffText.textContent = '準備迎接傳奇高音！';
+      btnLabel.textContent = '🥁 咚！重擊';
+      btnSub.textContent = '抓準鼓聲瞬間按下 / 空白鍵';
+      rankText.textContent = `${currentAnimal.emoji} ${currentAnimal.name}選手屏息聽鼓點...`;
+      diffText.textContent = '留白結束就是 Tom 鼓過門重擊！';
     }
 
     function triggerHit() {
       if (actionBtn.disabled) return;
 
       if (!isPlaying && !hasAttempted) {
-        startGame(176);
+        startGame(175);
         return;
       }
 
       const now = Date.now();
 
-      // 連按兩次重置邏輯
       if (hasAttempted) {
         if (now - attemptTimestamp < 250) return;
 
         if (now - lastResetTapTime < 500) {
-          startGame(176);
+          startGame(175);
         } else {
           lastResetTapTime = now;
           btnLabel.textContent = '再按一次！';
@@ -570,25 +618,24 @@
 
       let rank = '';
       if (absDiff <= 0.06) {
-        rank = '👑 DIVA！歌后降臨 (神級同步)';
+        rank = '🥁 鼓神降臨！(神級同步)';
       } else if (absDiff <= 0.16) {
-        rank = '🔥 GREAT！靈魂歌手 (超接近)';
+        rank = '🔥 靈魂鼓手！(超接近)';
       } else if (absDiff <= 0.35) {
-        rank = '✨ GOOD！還不錯喔';
+        rank = '✨ 節奏不錯喔！';
       } else if (diff < 0) {
         rank = '😅 太早搶拍啦！';
       } else {
         rank = '🐢 慢半拍囉！';
       }
 
-      // 寫入排行榜並儲存
       records.push({
         emoji: currentAnimal.emoji,
         name: currentAnimal.name,
         hitTime: currentTime,
         timestamp: now
       });
-      localStorage.setItem('whitney_records', JSON.stringify(records));
+      localStorage.setItem('whitney_drum_records', JSON.stringify(records));
       renderLeaderboard();
 
       const sign = diff > 0 ? '+' : '';
