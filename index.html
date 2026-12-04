@@ -403,6 +403,7 @@
     let hasAttempted = false;
     let lastResetTapTime = 0;
     let attemptTimestamp = 0;
+    let duckTimer = null;
 
     // 高精度時間錨點
     let anchorVideoTime = 0;
@@ -413,8 +414,12 @@
     let records = JSON.parse(localStorage.getItem('whitney_drum_records') || '[]');
     let sortMode = 'diff';
 
+    // YouTube 音量比例設定（平時 55% 讓鼓聲比例突出，擊鼓瞬間閃避壓低至 20%）
+    const YT_BASE_VOLUME = 55;
+    const YT_DUCK_VOLUME = 20;
+
     // ==========================================
-    // Web Audio API 音效引擎（新版筆電自然穿透 v2）
+    // Web Audio API 音效引擎（新版筆電自然穿透 v2・高輸出比例版）
     // ==========================================
     let audioCtx = null;
     let cachedRoomBuffer = null;
@@ -446,15 +451,16 @@
       initAudio();
       const now = audioCtx.currentTime;
 
+      // 提高總增益至 2.8，搭配動態壓縮器讓鼓聲響度完全壓過背景音樂
       const masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(1.45, now);
+      masterGain.gain.setValueAtTime(2.8, now);
 
       const compressor = audioCtx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, now);
-      compressor.knee.setValueAtTime(8, now);
-      compressor.ratio.setValueAtTime(4.5, now);
+      compressor.threshold.setValueAtTime(-16, now);
+      compressor.knee.setValueAtTime(6, now);
+      compressor.ratio.setValueAtTime(6, now);
       compressor.attack.setValueAtTime(0.001, now);
-      compressor.release.setValueAtTime(0.18, now);
+      compressor.release.setValueAtTime(0.16, now);
 
       masterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
@@ -462,7 +468,7 @@
       const convolver = audioCtx.createConvolver();
       convolver.buffer = cachedRoomBuffer;
       const roomGain = audioCtx.createGain();
-      roomGain.gain.setValueAtTime(0.45, now);
+      roomGain.gain.setValueAtTime(0.48, now);
       convolver.connect(roomGain);
       roomGain.connect(masterGain);
 
@@ -477,7 +483,7 @@
       bodyOsc.frequency.setValueAtTime(startFreq, now);
       bodyOsc.frequency.exponentialRampToValueAtTime(settleFreq, now + 0.032);
       bodyGain.gain.setValueAtTime(0.01, now);
-      bodyGain.gain.linearRampToValueAtTime(1.25, now + 0.004);
+      bodyGain.gain.linearRampToValueAtTime(1.35, now + 0.004);
       bodyGain.gain.exponentialRampToValueAtTime(0.001, now + sustainTime);
       bodyOsc.connect(bodyGain);
       bodyGain.connect(masterGain);
@@ -492,7 +498,7 @@
       punchOsc.frequency.setValueAtTime(startFreq * 2, now);
       punchOsc.frequency.exponentialRampToValueAtTime(settleFreq * 2, now + 0.028);
       punchGain.gain.setValueAtTime(0.01, now);
-      punchGain.gain.linearRampToValueAtTime(0.68, now + 0.003);
+      punchGain.gain.linearRampToValueAtTime(0.85, now + 0.003);
       punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       punchOsc.connect(punchGain);
       punchGain.connect(masterGain);
@@ -506,7 +512,7 @@
         otOsc.type = 'sine';
         otOsc.frequency.setValueAtTime(startFreq * ratio, now);
         otOsc.frequency.exponentialRampToValueAtTime(settleFreq * ratio, now + 0.028);
-        const vol = idx === 0 ? 0.52 : 0.24;
+        const vol = idx === 0 ? 0.65 : 0.32;
         const decay = sustainTime * (idx === 0 ? 0.46 : 0.26);
         otGain.gain.setValueAtTime(vol, now);
         otGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
@@ -531,7 +537,7 @@
       skinFilter1.frequency.setValueAtTime(2100, now);
       skinFilter1.Q.setValueAtTime(1.4, now);
       const stickGain1 = audioCtx.createGain();
-      stickGain1.gain.setValueAtTime(1.3, now);
+      stickGain1.gain.setValueAtTime(1.6, now);
       stickGain1.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
 
       const skinFilter2 = audioCtx.createBiquadFilter();
@@ -539,7 +545,7 @@
       skinFilter2.frequency.setValueAtTime(3400, now);
       skinFilter2.Q.setValueAtTime(1.8, now);
       const stickGain2 = audioCtx.createGain();
-      stickGain2.gain.setValueAtTime(0.95, now);
+      stickGain2.gain.setValueAtTime(1.2, now);
       stickGain2.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
 
       stickNoise.connect(skinFilter1);
@@ -552,6 +558,18 @@
       stickGain2.connect(masterGain);
 
       stickNoise.start(now);
+    }
+
+    // 擊鼓瞬間側鏈閃避：暫時壓低 YouTube 背景音樂，讓鼓聲清晰突出
+    function duckYouTubeAudio() {
+      if (!player || !player.setVolume) return;
+      if (duckTimer) clearTimeout(duckTimer);
+      player.setVolume(YT_DUCK_VOLUME);
+      duckTimer = setTimeout(() => {
+        if (player && player.setVolume) {
+          player.setVolume(YT_BASE_VOLUME);
+        }
+      }, 850);
     }
 
     // 動物代稱庫
@@ -666,6 +684,7 @@
         },
         events: {
           onReady: () => {
+            player.setVolume(YT_BASE_VOLUME);
             actionBtn.disabled = false;
             btnLabel.textContent = 'START';
             btnSub.textContent = '點擊或按空白鍵開始';
@@ -704,6 +723,9 @@
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
       initAudio();
+      if (duckTimer) clearTimeout(duckTimer);
+      player.setVolume(YT_BASE_VOLUME);
+
       if (hasAttempted) {
         assignNextAnimal();
       }
@@ -742,7 +764,8 @@
         return;
       }
 
-      // 擊鼓判定瞬間播放「新版筆電自然穿透 v2」鼓聲
+      // 擊鼓瞬間：同步壓低 YouTube 背景音樂並播放高增益定音鼓音效
+      duckYouTubeAudio();
       playDrumSound();
 
       hasAttempted = true;
