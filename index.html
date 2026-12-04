@@ -21,27 +21,53 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       background: radial-gradient(circle at center, #302b63 0%, #0f0c29 100%);
       color: #fff;
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px 20px 36px;
+      padding: 20px;
       text-align: center;
     }
-    header {
+
+    /* 置中放大版：目前挑戰者動物區 */
+    .top-challenger-bar {
       width: 100%;
       max-width: 1040px;
-      margin-bottom: 16px;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
     }
-    h1 {
-      font-size: clamp(1.5rem, 4vw, 2.2rem);
-      margin: 0 0 6px;
-      text-shadow: 0 0 15px rgba(255, 42, 133, 0.8);
+    .player-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 215, 0, 0.65);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      padding: 10px 26px;
+      border-radius: 999px;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 800;
     }
-    p.desc {
-      font-size: clamp(0.88rem, 2.5vw, 1rem);
-      color: #ccc;
-      margin: 0 auto;
-      max-width: 640px;
+    .player-badge span.emoji {
+      font-size: clamp(2.2rem, 5vw, 2.8rem);
+      line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    }
+    .reroll-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 215, 0, 0.4);
+      color: #ffd700;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .reroll-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
     }
 
     /* RWD 主容器：手機單欄，電腦左右雙欄 */
@@ -72,7 +98,6 @@
       flex-direction: column;
     }
 
-    /* 電腦寬螢幕斷點：排行榜移至右手邊 */
     @media (min-width: 900px) {
       .main-layout {
         flex-direction: row;
@@ -93,33 +118,6 @@
       }
     }
 
-    .player-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 215, 0, 0.45);
-      padding: 6px 16px;
-      border-radius: 999px;
-      margin-bottom: 14px;
-      font-size: 1.05rem;
-      font-weight: bold;
-    }
-    .player-badge span.emoji {
-      font-size: 1.5rem;
-    }
-    .reroll-btn {
-      background: rgba(255, 255, 255, 0.15);
-      border: none;
-      color: #ffd700;
-      border-radius: 12px;
-      padding: 4px 10px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .reroll-btn:hover {
-      background: rgba(255, 255, 255, 0.28);
-    }
     .video-wrapper {
       width: 100%;
       aspect-ratio: 16 / 9;
@@ -259,7 +257,7 @@
       border: 1px solid rgba(255, 255, 255, 0.3);
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
     .sort-btn.active {
@@ -273,7 +271,7 @@
       border: 1px solid rgba(255, 100, 100, 0.4);
       background: transparent;
       color: #ff8a8a;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
     .clear-btn:hover {
@@ -310,14 +308,14 @@
     }
     .lb-rank-num {
       font-weight: bold;
-      width: 24px;
+      min-width: 28px;
       color: #aaa;
     }
     .top-1 .lb-rank-num {
       color: var(--gold);
     }
     .lb-animal {
-      font-size: 1.35rem;
+      font-size: 1.45rem;
     }
     .lb-name {
       font-weight: 600;
@@ -344,21 +342,19 @@
 </head>
 <body>
 
-  <header>
-    <h1>🥁 惠妮休士頓鼓點挑戰</h1>
-    <p class="desc">在清唱「I wish you love」後的無聲留白中，精準抓到 Tom 鼓過門重擊的那一瞬間！</p>
-  </header>
+  <!-- 置中放大版：目前挑戰者 -->
+  <div class="top-challenger-bar">
+    <div class="player-badge">
+      <span>目前挑戰者：</span>
+      <span class="emoji" id="current-emoji">🦁</span>
+      <span id="current-name">獅子選手</span>
+      <button class="reroll-btn" onclick="assignNextAnimal()" title="換一隻動物">🔄 換動物</button>
+    </div>
+  </div>
 
   <main class="main-layout">
     <!-- 左側（手機版上方）：遊戲主舞台 -->
     <section class="game-column">
-      <div class="player-badge">
-        <span>目前挑戰者：</span>
-        <span class="emoji" id="current-emoji">🦁</span>
-        <span id="current-name">獅子選手</span>
-        <button class="reroll-btn" onclick="assignNextAnimal()" title="換一隻動物">🔄 換動物</button>
-      </div>
-
       <div class="video-wrapper">
         <div id="player"></div>
       </div>
@@ -390,10 +386,10 @@
     <!-- 右側（手機版下方）：即時排行榜 -->
     <aside class="leaderboard-card">
       <div class="lb-header">
-        <div class="lb-title">🏅 挑戰者秒數排行榜</div>
+        <div class="lb-title">🏅 挑戰者排行榜</div>
         <div class="lb-actions">
-          <button class="sort-btn active" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 依誤差排序</button>
-          <button class="sort-btn" id="sort-time-btn" onclick="setSortMode('time')">⏱️ 依秒數排序</button>
+          <button class="sort-btn active" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 誤差排序</button>
+          <button class="sort-btn" id="sort-order-btn" onclick="setSortMode('order')">📋 出賽排序</button>
           <button class="clear-btn" onclick="clearRecords()">🗑️ 清空</button>
         </div>
       </div>
@@ -416,6 +412,147 @@
     let targetTime = parseFloat(localStorage.getItem('whitney_drum_target_time')) || 189.65;
     let records = JSON.parse(localStorage.getItem('whitney_drum_records') || '[]');
     let sortMode = 'diff';
+
+    // ==========================================
+    // Web Audio API 音效引擎（新版筆電自然穿透 v2）
+    // ==========================================
+    let audioCtx = null;
+    let cachedRoomBuffer = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        cachedRoomBuffer = createStudioRoomReverb(audioCtx, 1.4, 3.5);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function createStudioRoomReverb(ctx, duration = 1.4, decay = 3.5) {
+      const rate = ctx.sampleRate;
+      const length = rate * duration;
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+      }
+      return impulse;
+    }
+
+    function playDrumSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(1.45, now);
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-12, now);
+      compressor.knee.setValueAtTime(8, now);
+      compressor.ratio.setValueAtTime(4.5, now);
+      compressor.attack.setValueAtTime(0.001, now);
+      compressor.release.setValueAtTime(0.18, now);
+
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+
+      const convolver = audioCtx.createConvolver();
+      convolver.buffer = cachedRoomBuffer;
+      const roomGain = audioCtx.createGain();
+      roomGain.gain.setValueAtTime(0.45, now);
+      convolver.connect(roomGain);
+      roomGain.connect(masterGain);
+
+      const startFreq = 92;
+      const settleFreq = 42;
+      const sustainTime = 0.95;
+
+      // A. V3-3 原汁原味主共鳴（42Hz）
+      const bodyOsc = audioCtx.createOscillator();
+      const bodyGain = audioCtx.createGain();
+      bodyOsc.type = 'sine';
+      bodyOsc.frequency.setValueAtTime(startFreq, now);
+      bodyOsc.frequency.exponentialRampToValueAtTime(settleFreq, now + 0.032);
+      bodyGain.gain.setValueAtTime(0.01, now);
+      bodyGain.gain.linearRampToValueAtTime(1.25, now + 0.004);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + sustainTime);
+      bodyOsc.connect(bodyGain);
+      bodyGain.connect(masterGain);
+      bodyGain.connect(convolver);
+      bodyOsc.start(now);
+      bodyOsc.stop(now + sustainTime + 0.05);
+
+      // B. 極短純淨正弦波空氣推力（84Hz，僅維持 0.22 秒，無失真）
+      const punchOsc = audioCtx.createOscillator();
+      const punchGain = audioCtx.createGain();
+      punchOsc.type = 'sine';
+      punchOsc.frequency.setValueAtTime(startFreq * 2, now);
+      punchOsc.frequency.exponentialRampToValueAtTime(settleFreq * 2, now + 0.028);
+      punchGain.gain.setValueAtTime(0.01, now);
+      punchGain.gain.linearRampToValueAtTime(0.68, now + 0.003);
+      punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      punchOsc.connect(punchGain);
+      punchGain.connect(masterGain);
+      punchOsc.start(now);
+      punchOsc.stop(now + 0.25);
+
+      // C. 原聲木質鼓桶自然泛音
+      [1.52, 2.18].forEach((ratio, idx) => {
+        const otOsc = audioCtx.createOscillator();
+        const otGain = audioCtx.createGain();
+        otOsc.type = 'sine';
+        otOsc.frequency.setValueAtTime(startFreq * ratio, now);
+        otOsc.frequency.exponentialRampToValueAtTime(settleFreq * ratio, now + 0.028);
+        const vol = idx === 0 ? 0.52 : 0.24;
+        const decay = sustainTime * (idx === 0 ? 0.46 : 0.26);
+        otGain.gain.setValueAtTime(vol, now);
+        otGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
+        otOsc.connect(otGain);
+        otGain.connect(masterGain);
+        otOsc.start(now);
+        otOsc.stop(now + decay + 0.02);
+      });
+
+      // D. 雙頻段真實鼓皮與鼓棒敲擊瞬態（2100Hz 鼓皮 ＋ 3400Hz 清脆木槌亮點）
+      const stickBufferLen = Math.floor(audioCtx.sampleRate * 0.045);
+      const stickBuffer = audioCtx.createBuffer(1, stickBufferLen, audioCtx.sampleRate);
+      const stickData = stickBuffer.getChannelData(0);
+      for (let i = 0; i < stickBufferLen; i++) {
+        stickData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.007));
+      }
+      const stickNoise = audioCtx.createBufferSource();
+      stickNoise.buffer = stickBuffer;
+
+      const skinFilter1 = audioCtx.createBiquadFilter();
+      skinFilter1.type = 'bandpass';
+      skinFilter1.frequency.setValueAtTime(2100, now);
+      skinFilter1.Q.setValueAtTime(1.4, now);
+      const stickGain1 = audioCtx.createGain();
+      stickGain1.gain.setValueAtTime(1.3, now);
+      stickGain1.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+      const skinFilter2 = audioCtx.createBiquadFilter();
+      skinFilter2.type = 'bandpass';
+      skinFilter2.frequency.setValueAtTime(3400, now);
+      skinFilter2.Q.setValueAtTime(1.8, now);
+      const stickGain2 = audioCtx.createGain();
+      stickGain2.gain.setValueAtTime(0.95, now);
+      stickGain2.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+      stickNoise.connect(skinFilter1);
+      skinFilter1.connect(stickGain1);
+      stickGain1.connect(masterGain);
+      stickGain1.connect(convolver);
+
+      stickNoise.connect(skinFilter2);
+      skinFilter2.connect(stickGain2);
+      stickGain2.connect(masterGain);
+
+      stickNoise.start(now);
+    }
 
     // 動物代稱庫
     const ANIMALS = [
@@ -463,7 +600,7 @@
     function setSortMode(mode) {
       sortMode = mode;
       document.getElementById('sort-diff-btn').classList.toggle('active', mode === 'diff');
-      document.getElementById('sort-time-btn').classList.toggle('active', mode === 'time');
+      document.getElementById('sort-order-btn').classList.toggle('active', mode === 'order');
       renderLeaderboard();
     }
 
@@ -479,26 +616,22 @@
         return;
       }
 
-      const sorted = [...records].sort((a, b) => {
-        if (sortMode === 'diff') {
-          return Math.abs(a.hitTime - targetTime) - Math.abs(b.hitTime - targetTime);
-        } else {
-          return a.hitTime - b.hitTime;
-        }
-      });
+      const indexedRecords = records.map((rec, idx) => ({
+        ...rec,
+        turnOrder: idx + 1
+      }));
+
+      const sorted = sortMode === 'diff'
+        ? [...indexedRecords].sort((a, b) => Math.abs(a.hitTime - targetTime) - Math.abs(b.hitTime - targetTime))
+        : indexedRecords;
 
       lbListEl.innerHTML = sorted.map((rec, index) => {
         const diff = rec.hitTime - targetTime;
         const sign = diff > 0 ? '+' : '';
-        const isTop = index === 0;
-        const rankDisplay = index === 0 ? '👑' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
-
-        const mainStat = sortMode === 'diff'
-          ? `誤差 ${sign}${diff.toFixed(3)}s`
-          : `按下 ${rec.hitTime.toFixed(3)}s`;
-        const subStat = sortMode === 'diff'
-          ? `按下時間：${rec.hitTime.toFixed(3)}s`
-          : `誤差：${sign}${diff.toFixed(3)}s`;
+        const isTop = sortMode === 'diff' && index === 0;
+        const rankDisplay = sortMode === 'diff'
+          ? (index === 0 ? '👑' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`)
+          : `#${rec.turnOrder}`;
 
         return `
           <li class="lb-item ${isTop ? 'top-1' : ''}">
@@ -508,8 +641,8 @@
               <span class="lb-name">${rec.name}選手</span>
             </div>
             <div class="lb-right">
-              <div class="lb-main-stat">${mainStat}</div>
-              <div class="lb-sub-stat">${subStat}</div>
+              <div class="lb-main-stat">誤差 ${sign}${diff.toFixed(3)}s</div>
+              <div class="lb-sub-stat">按下：${rec.hitTime.toFixed(3)}s</div>
             </div>
           </li>
         `;
@@ -570,6 +703,7 @@
 
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
+      initAudio();
       if (hasAttempted) {
         assignNextAnimal();
       }
@@ -607,6 +741,9 @@
         }
         return;
       }
+
+      // 擊鼓判定瞬間播放「新版筆電自然穿透 v2」鼓聲
+      playDrumSound();
 
       hasAttempted = true;
       attemptTimestamp = now;
