@@ -419,145 +419,73 @@
     const YT_DUCK_VOLUME = 20;
 
     // ==========================================
-    // Web Audio API 音效引擎（新版筆電自然穿透 v2・高輸出比例版）
+    // Web Audio API 音效引擎（優先載入並零延遲播放 drum.wav）
     // ==========================================
     let audioCtx = null;
-    let cachedRoomBuffer = null;
+    let drumSampleBuffer = null;
+    let rawAudioDataPromise = fetch('drum.wav?v=8')
+      .then(res => res.ok ? res.arrayBuffer() : null)
+      .catch(() => null);
 
-    function initAudio() {
+    async function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        cachedRoomBuffer = createStudioRoomReverb(audioCtx, 1.4, 3.5);
       }
       if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        await audioCtx.resume();
       }
-    }
-
-    function createStudioRoomReverb(ctx, duration = 1.4, decay = 3.5) {
-      const rate = ctx.sampleRate;
-      const length = rate * duration;
-      const impulse = ctx.createBuffer(2, length, rate);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = impulse.getChannelData(ch);
-        for (let i = 0; i < length; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      // 首次互動解鎖 AudioContext 後，將預先抓好的 drum.wav 解碼進記憶體
+      if (!drumSampleBuffer && rawAudioDataPromise) {
+        const arrayBuf = await rawAudioDataPromise;
+        if (arrayBuf) {
+          try {
+            drumSampleBuffer = await audioCtx.decodeAudioData(arrayBuf.slice(0));
+          } catch (e) {
+            console.warn('drum.wav 解碼失敗，改用內建合成音色', e);
+          }
         }
       }
-      return impulse;
     }
 
     function playDrumSound() {
       initAudio();
       const now = audioCtx.currentTime;
 
-      // 提高總增益至 2.8，搭配動態壓縮器讓鼓聲響度完全壓過背景音樂
-      const masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(2.8, now);
+      // 音量推進器 + 防破音壓縮器，讓實體音檔在筆電上飽滿且不被音樂蓋掉
+      const boostGain = audioCtx.createGain();
+      boostGain.gain.setValueAtTime(1.85, now);
 
       const compressor = audioCtx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-16, now);
+      compressor.threshold.setValueAtTime(-12, now);
       compressor.knee.setValueAtTime(6, now);
-      compressor.ratio.setValueAtTime(6, now);
+      compressor.ratio.setValueAtTime(4.5, now);
       compressor.attack.setValueAtTime(0.001, now);
-      compressor.release.setValueAtTime(0.16, now);
+      compressor.release.setValueAtTime(0.15, now);
 
-      masterGain.connect(compressor);
+      boostGain.connect(compressor);
       compressor.connect(audioCtx.destination);
 
-      const convolver = audioCtx.createConvolver();
-      convolver.buffer = cachedRoomBuffer;
-      const roomGain = audioCtx.createGain();
-      roomGain.gain.setValueAtTime(0.48, now);
-      convolver.connect(roomGain);
-      roomGain.connect(masterGain);
-
-      const startFreq = 92;
-      const settleFreq = 42;
-      const sustainTime = 0.95;
-
-      // A. V3-3 原汁原味主共鳴（42Hz）
-      const bodyOsc = audioCtx.createOscillator();
-      const bodyGain = audioCtx.createGain();
-      bodyOsc.type = 'sine';
-      bodyOsc.frequency.setValueAtTime(startFreq, now);
-      bodyOsc.frequency.exponentialRampToValueAtTime(settleFreq, now + 0.032);
-      bodyGain.gain.setValueAtTime(0.01, now);
-      bodyGain.gain.linearRampToValueAtTime(1.35, now + 0.004);
-      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + sustainTime);
-      bodyOsc.connect(bodyGain);
-      bodyGain.connect(masterGain);
-      bodyGain.connect(convolver);
-      bodyOsc.start(now);
-      bodyOsc.stop(now + sustainTime + 0.05);
-
-      // B. 極短純淨正弦波空氣推力（84Hz，僅維持 0.22 秒，無失真）
-      const punchOsc = audioCtx.createOscillator();
-      const punchGain = audioCtx.createGain();
-      punchOsc.type = 'sine';
-      punchOsc.frequency.setValueAtTime(startFreq * 2, now);
-      punchOsc.frequency.exponentialRampToValueAtTime(settleFreq * 2, now + 0.028);
-      punchGain.gain.setValueAtTime(0.01, now);
-      punchGain.gain.linearRampToValueAtTime(0.85, now + 0.003);
-      punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      punchOsc.connect(punchGain);
-      punchGain.connect(masterGain);
-      punchOsc.start(now);
-      punchOsc.stop(now + 0.25);
-
-      // C. 原聲木質鼓桶自然泛音
-      [1.52, 2.18].forEach((ratio, idx) => {
-        const otOsc = audioCtx.createOscillator();
-        const otGain = audioCtx.createGain();
-        otOsc.type = 'sine';
-        otOsc.frequency.setValueAtTime(startFreq * ratio, now);
-        otOsc.frequency.exponentialRampToValueAtTime(settleFreq * ratio, now + 0.028);
-        const vol = idx === 0 ? 0.65 : 0.32;
-        const decay = sustainTime * (idx === 0 ? 0.46 : 0.26);
-        otGain.gain.setValueAtTime(vol, now);
-        otGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
-        otOsc.connect(otGain);
-        otGain.connect(masterGain);
-        otOsc.start(now);
-        otOsc.stop(now + decay + 0.02);
-      });
-
-      // D. 雙頻段真實鼓皮與鼓棒敲擊瞬態（2100Hz 鼓皮 ＋ 3400Hz 清脆木槌亮點）
-      const stickBufferLen = Math.floor(audioCtx.sampleRate * 0.045);
-      const stickBuffer = audioCtx.createBuffer(1, stickBufferLen, audioCtx.sampleRate);
-      const stickData = stickBuffer.getChannelData(0);
-      for (let i = 0; i < stickBufferLen; i++) {
-        stickData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.007));
+      // 若已成功載入 drum.wav，直接 0 毫秒觸發記憶體音檔
+      if (drumSampleBuffer) {
+        const source = audioCtx.createBufferSource();
+        source.buffer = drumSampleBuffer;
+        source.connect(boostGain);
+        source.start(now);
+        return;
       }
-      const stickNoise = audioCtx.createBufferSource();
-      stickNoise.buffer = stickBuffer;
 
-      const skinFilter1 = audioCtx.createBiquadFilter();
-      skinFilter1.type = 'bandpass';
-      skinFilter1.frequency.setValueAtTime(2100, now);
-      skinFilter1.Q.setValueAtTime(1.4, now);
-      const stickGain1 = audioCtx.createGain();
-      stickGain1.gain.setValueAtTime(1.6, now);
-      stickGain1.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-      const skinFilter2 = audioCtx.createBiquadFilter();
-      skinFilter2.type = 'bandpass';
-      skinFilter2.frequency.setValueAtTime(3400, now);
-      skinFilter2.Q.setValueAtTime(1.8, now);
-      const stickGain2 = audioCtx.createGain();
-      stickGain2.gain.setValueAtTime(1.2, now);
-      stickGain2.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-
-      stickNoise.connect(skinFilter1);
-      skinFilter1.connect(stickGain1);
-      stickGain1.connect(masterGain);
-      stickGain1.connect(convolver);
-
-      stickNoise.connect(skinFilter2);
-      skinFilter2.connect(stickGain2);
-      stickGain2.connect(masterGain);
-
-      stickNoise.start(now);
+      // 備援方案（若尚未上傳 drum.wav 時自動頂替發聲）
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(138, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.026);
+      gain.gain.setValueAtTime(1.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+      osc.connect(gain);
+      gain.connect(boostGain);
+      osc.start(now);
+      osc.stop(now + 0.82);
     }
 
     // 擊鼓瞬間側鏈閃避：暫時壓低 YouTube 背景音樂，讓鼓聲清晰突出
@@ -722,7 +650,7 @@
 
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
-      initAudio();
+      initAudio(); // 開始挑戰時即預先解碼並暖機 drum.wav，確保擊鼓 0 延遲
       if (duckTimer) clearTimeout(duckTimer);
       player.setVolume(YT_BASE_VOLUME);
 
@@ -764,7 +692,7 @@
         return;
       }
 
-      // 擊鼓瞬間：同步壓低 YouTube 背景音樂並播放高增益定音鼓音效
+      // 擊鼓瞬間：同步壓低 YouTube 背景音樂並零延遲播放 drum.wav
       duckYouTubeAudio();
       playDrumSound();
 
