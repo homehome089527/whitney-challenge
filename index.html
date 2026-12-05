@@ -331,6 +331,11 @@
     .lb-sub-stat {
       font-size: 0.78rem;
       color: #bbb;
+      margin-top: 2px;
+    }
+    .lb-badge-tag {
+      color: var(--gold);
+      font-weight: 600;
     }
     .empty-msg {
       text-align: center;
@@ -388,8 +393,8 @@
       <div class="lb-header">
         <div class="lb-title">🏅 挑戰者排行榜</div>
         <div class="lb-actions">
-          <button class="sort-btn active" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 誤差排序</button>
-          <button class="sort-btn" id="sort-order-btn" onclick="setSortMode('order')">📋 出賽排序</button>
+          <button class="sort-btn" id="sort-diff-btn" onclick="setSortMode('diff')">🎯 誤差排序</button>
+          <button class="sort-btn active" id="sort-order-btn" onclick="setSortMode('order')">📋 出賽排序</button>
           <button class="clear-btn" onclick="clearRecords()">🗑️ 清空</button>
         </div>
       </div>
@@ -412,7 +417,8 @@
     // 預設調整為 Tom 鼓過門重擊點 189.65 秒
     let targetTime = parseFloat(localStorage.getItem('whitney_drum_target_time')) || 189.65;
     let records = JSON.parse(localStorage.getItem('whitney_drum_records') || '[]');
-    let sortMode = 'diff';
+    // 預設為出賽順序
+    let sortMode = 'order';
 
     // YouTube 音量比例設定（平時 55% 讓鼓聲比例突出，擊鼓瞬間閃避壓低至 20%）
     const YT_BASE_VOLUME = 55;
@@ -423,7 +429,7 @@
     // ==========================================
     let audioCtx = null;
     let drumSampleBuffer = null;
-    let rawAudioDataPromise = fetch('drum.wav?v=8')
+    let rawAudioDataPromise = fetch('drum.wav?v=13')
       .then(res => res.ok ? res.arrayBuffer() : null)
       .catch(() => null);
 
@@ -434,7 +440,6 @@
       if (audioCtx.state === 'suspended') {
         await audioCtx.resume();
       }
-      // 首次互動解鎖 AudioContext 後，將預先抓好的 drum.wav 解碼進記憶體
       if (!drumSampleBuffer && rawAudioDataPromise) {
         const arrayBuf = await rawAudioDataPromise;
         if (arrayBuf) {
@@ -451,7 +456,6 @@
       initAudio();
       const now = audioCtx.currentTime;
 
-      // 音量推進器 + 防破音壓縮器，讓實體音檔在筆電上飽滿且不被音樂蓋掉
       const boostGain = audioCtx.createGain();
       boostGain.gain.setValueAtTime(1.85, now);
 
@@ -465,7 +469,6 @@
       boostGain.connect(compressor);
       compressor.connect(audioCtx.destination);
 
-      // 若已成功載入 drum.wav，直接 0 毫秒觸發記憶體音檔
       if (drumSampleBuffer) {
         const source = audioCtx.createBufferSource();
         source.buffer = drumSampleBuffer;
@@ -474,12 +477,11 @@
         return;
       }
 
-      // 備援方案（若尚未上傳 drum.wav 時自動頂替發聲）
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(138, now);
-      osc.frequency.exponentialRampToValueAtTime(68, now + 0.026);
+      osc.frequency.setValueAtTime(106.5, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.028);
       gain.gain.setValueAtTime(1.4, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
       osc.connect(gain);
@@ -488,7 +490,6 @@
       osc.stop(now + 0.82);
     }
 
-    // 擊鼓瞬間側鏈閃避：暫時壓低 YouTube 背景音樂，讓鼓聲清晰突出
     function duckYouTubeAudio() {
       if (!player || !player.setVolume) return;
       if (duckTimer) clearTimeout(duckTimer);
@@ -562,33 +563,53 @@
         return;
       }
 
+      // 標記出賽順序
       const indexedRecords = records.map((rec, idx) => ({
         ...rec,
         turnOrder: idx + 1
       }));
 
-      const sorted = sortMode === 'diff'
-        ? [...indexedRecords].sort((a, b) => Math.abs(a.hitTime - targetTime) - Math.abs(b.hitTime - targetTime))
-        : indexedRecords;
+      // 計算每個人的誤差排名（由誤差最小到最大）
+      const rankedByDiff = [...indexedRecords].sort(
+        (a, b) => Math.abs(a.hitTime - targetTime) - Math.abs(b.hitTime - targetTime)
+      );
+      const rankMap = new Map();
+      rankedByDiff.forEach((rec, idx) => {
+        rankMap.set(rec.turnOrder, idx + 1);
+      });
 
-      lbListEl.innerHTML = sorted.map((rec, index) => {
+      const displayList = sortMode === 'diff' ? rankedByDiff : indexedRecords;
+
+      lbListEl.innerHTML = displayList.map((rec) => {
         const diff = rec.hitTime - targetTime;
         const sign = diff > 0 ? '+' : '';
-        const isTop = sortMode === 'diff' && index === 0;
-        const rankDisplay = sortMode === 'diff'
-          ? (index === 0 ? '👑' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`)
+        const actualRank = rankMap.get(rec.turnOrder);
+        const isTop = actualRank === 1;
+
+        const medalOrRank = actualRank === 1 ? '👑 第1名'
+          : actualRank === 2 ? '🥈 第2名'
+          : actualRank === 3 ? '🥉 第3名'
+          : `第${actualRank}名`;
+
+        const leftLabel = sortMode === 'diff'
+          ? (actualRank === 1 ? '👑' : actualRank === 2 ? '🥈' : actualRank === 3 ? '🥉' : `#${actualRank}`)
           : `#${rec.turnOrder}`;
+
+        // 出賽順序的時間後面顯示排名；排名的時間後面顯示出賽順序
+        const extraTag = sortMode === 'order'
+          ? `<span class="lb-badge-tag">${medalOrRank}</span>`
+          : `<span class="lb-badge-tag">出賽 #${rec.turnOrder}</span>`;
 
         return `
           <li class="lb-item ${isTop ? 'top-1' : ''}">
             <div class="lb-left">
-              <span class="lb-rank-num">${rankDisplay}</span>
+              <span class="lb-rank-num">${leftLabel}</span>
               <span class="lb-animal">${rec.emoji}</span>
               <span class="lb-name">${rec.name}選手</span>
             </div>
             <div class="lb-right">
               <div class="lb-main-stat">誤差 ${sign}${diff.toFixed(3)}s</div>
-              <div class="lb-sub-stat">按下：${rec.hitTime.toFixed(3)}s</div>
+              <div class="lb-sub-stat">按下：${rec.hitTime.toFixed(3)}s ｜ ${extraTag}</div>
             </div>
           </li>
         `;
@@ -650,7 +671,7 @@
 
     function startGame(startSeconds) {
       if (!player || !player.seekTo) return;
-      initAudio(); // 開始挑戰時即預先解碼並暖機 drum.wav，確保擊鼓 0 延遲
+      initAudio();
       if (duckTimer) clearTimeout(duckTimer);
       player.setVolume(YT_BASE_VOLUME);
 
@@ -692,7 +713,6 @@
         return;
       }
 
-      // 擊鼓瞬間：同步壓低 YouTube 背景音樂並零延遲播放 drum.wav
       duckYouTubeAudio();
       playDrumSound();
 
